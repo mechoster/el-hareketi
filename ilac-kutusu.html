@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İlaç Kutusu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f4f7fb; --card:#ffffff; --ink:#2f3a4a; --muted:#66758a; --line:#e3e9f1;
+    --primary:#4a7fb8; --primary-ink:#ffffff; --soft:#e8f0fa;
+    --mint:#d3efe2; --mint-deep:#3f8f76;
+    --rose:#fbe3da; --rose-deep:#b4624f;
+    --butter:#fbf0c9; --butter-deep:#8f6f16;
+    --sky:#dcebf8; --sky-deep:#3f78ab;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size:18px; line-height:1.4; }
+  body { padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
+  body.noscroll { overflow:hidden; }
+  .wrap { max-width:760px; margin:0 auto; padding:14px 14px 0; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+  h1 { font-size:1.55rem; margin:0; font-weight:800; }
+  h2 { font-size:1.3rem; margin:0 0 6px; font-weight:800; }
+  .muted { color:var(--muted); }
+  .small-note { color:var(--muted); font-size:.85rem; margin:8px 2px; }
+
+  button { font:inherit; cursor:pointer; border:0; border-radius:16px; min-height:52px; padding:12px 20px; font-weight:700; color:var(--ink); background:var(--soft); }
+  button.primary { background:var(--primary); color:var(--primary-ink); }
+  button.small { min-height:46px; padding:8px 16px; font-size:.95rem; }
+  button.ghost { background:transparent; color:var(--primary); text-decoration:underline; min-height:44px; }
+  button.danger { background:var(--rose); color:var(--rose-deep); }
+  button:disabled { opacity:.55; cursor:default; }
+  button:focus-visible, input:focus-visible { outline:3px solid #9cc3ea; outline-offset:2px; }
+
+  .banner { position:sticky; top:0; z-index:20; background:var(--butter); color:#5c4a0e; border-radius:18px; padding:14px 16px; margin:0 0 12px;
+    display:flex; gap:12px; align-items:center; justify-content:space-between; box-shadow:0 6px 18px rgba(80,70,20,.12); }
+  .banner[hidden] { display:none; }
+  .banner div { font-weight:700; }
+  .hint { background:var(--sky); border-radius:18px; padding:14px 16px; margin-bottom:12px; display:flex; gap:12px; align-items:center; justify-content:space-between; }
+  .hint[hidden] { display:none; }
+
+  .daynav { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0; }
+  .daynav .mid { text-align:center; flex:1; }
+  .daynav .title { font-size:1.35rem; font-weight:800; }
+  .daynav button { min-width:56px; font-size:1.4rem; padding:8px 14px; }
+
+  #stage { width:100%; height:clamp(340px, 56vh, 560px); border-radius:24px; overflow:hidden;
+    background:linear-gradient(180deg,#eef4fc 0%,#f9f1ec 100%); position:relative; }
+  #c { width:100%; height:100%; display:block; touch-action:pan-y; }
+  #noGL { padding:20px; text-align:center; color:var(--muted); }
+  #noGL[hidden] { display:none; }
+
+  .list { display:flex; flex-direction:column; gap:10px; margin:14px 0; }
+  .dose { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; align-items:center; background:var(--card);
+    border:2px solid var(--line); border-radius:20px; padding:14px 16px; cursor:pointer; }
+  .dose .time { font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .dose .name { font-size:1.2rem; font-weight:800; }
+  .dose .meta { color:var(--muted); font-size:.95rem; }
+  .dose .side { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .dose.taken { background:var(--mint); border-color:#b6e0cf; }
+  .dose.missed { background:var(--rose); border-color:#f2c8ba; }
+  .dose.soon, .dose.due { background:var(--butter); border-color:#f1dc97; animation:soft 1.6s ease-in-out infinite; }
+  @keyframes soft { 50% { box-shadow:0 0 0 7px rgba(248,231,184,.85); } }
+  .chip { display:inline-block; padding:5px 12px; border-radius:999px; font-weight:700; font-size:.9rem; background:var(--soft); color:var(--sky-deep); }
+  .chip.taken { background:#fff; color:var(--mint-deep); }
+  .chip.missed { background:#fff; color:var(--rose-deep); }
+  .chip.soon, .chip.due { background:#fff; color:var(--butter-deep); }
+  .empty { background:var(--card); border:2px dashed var(--line); border-radius:20px; padding:20px; text-align:center; color:var(--muted); }
+
+  .card { background:var(--card); border-radius:22px; padding:16px; margin:14px 0; border:2px solid var(--line); }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .big { font-size:2.2rem; font-weight:800; line-height:1; }
+  .glasses { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .glass { width:26px; height:34px; border-radius:6px 6px 10px 10px; border:2px solid #b7cde5;
+    background:linear-gradient(to top, #a9d1f2 calc(var(--f) * 100%), #f1f6fc calc(var(--f) * 100%)); }
+
+  .tabs { position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(255,255,255,.96); border-top:1px solid var(--line);
+    display:flex; gap:10px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); justify-content:center; }
+  .tabs button { flex:1; max-width:340px; min-height:56px; }
+  .tabs button.on { background:var(--primary); color:#fff; }
+
+  .sheet { position:fixed; inset:0; background:rgba(47,58,74,.42); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
+  .sheet[hidden] { display:none; }
+  .sheet .panel { background:#fff; width:100%; max-width:560px; border-radius:28px 28px 0 0; padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+    max-height:92vh; overflow:auto; }
+  @media (min-width:700px) { .sheet { align-items:center; } .sheet .panel { border-radius:28px; } }
+  .lbl { font-weight:800; margin:16px 0 6px; }
+  input[type=text], input[type=time], input[type=number] { font:inherit; font-size:1.1rem; padding:12px 14px; border-radius:14px; border:2px solid var(--line); background:#fbfdff; color:var(--ink); width:100%; min-height:52px; }
+  .seg { display:flex; gap:10px; }
+  .seg button { flex:1; }
+  .seg button.on { background:var(--primary); color:#fff; }
+  .stepper { display:flex; align-items:center; gap:18px; }
+  .stepper span { font-size:1.6rem; font-weight:800; min-width:2ch; text-align:center; }
+  .stepper button { width:60px; font-size:1.5rem; }
+  .timerow { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0; }
+  .timerow span { white-space:nowrap; }
+  .timerow input { max-width:200px; }
+  .swatches { display:flex; gap:12px; flex-wrap:wrap; }
+  .sw { width:46px; height:46px; border-radius:50%; border:4px solid transparent; padding:0; min-height:0; }
+  .sw.on { border-color:var(--ink); }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
+  .actions button { flex:1; min-width:140px; }
+  .err { color:var(--rose-deep); font-weight:700; margin-top:10px; min-height:1.2em; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cal .h { text-align:center; font-weight:700; color:var(--muted); font-size:.85rem; padding:4px 0; }
+  .cd { min-height:58px; padding:6px 2px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; background:#fff; border:2px solid var(--line); border-radius:14px; }
+  .cd i { width:12px; height:12px; border-radius:50%; background:transparent; display:block; }
+  .cd.all i { background:#7fcdb0; } .cd.part i { background:#f2cf6e; } .cd.miss i { background:#ef9f8f; } .cd.ongoing i { background:#9cc3ea; }
+  .cd.today { border-color:var(--primary); }
+  .cd.sel { background:var(--soft); }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:.85rem; color:var(--muted); margin:10px 2px; }
+  .legend b { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  .fin { background:#fff; border:2px solid var(--line); border-radius:18px; padding:14px 16px; margin-bottom:10px; }
+  .fin .n { font-weight:800; font-size:1.15rem; }
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(98px + env(safe-area-inset-bottom)); background:var(--ink); color:#fff;
+    padding:12px 20px; border-radius:999px; z-index:60; max-width:90vw; text-align:center; font-weight:700; }
+  .toast[hidden] { display:none; }
+  .foot { color:var(--muted); font-size:.85rem; margin:18px 2px; }
+  [hidden] { display:none !important; }
+  @media (prefers-reduced-motion:reduce) { .dose.soon, .dose.due { animation:none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="viewBox">
+  <header>
+    <h1>İlaç Kutusu</h1>
+    <button id="btnNotif" class="small" type="button">Hatırlatmaları aç</button>
+  </header>
+
+  <div id="banner" class="banner" hidden>
+    <div id="bannerText"></div>
+    <button id="bannerOk" class="primary small" type="button">Tamam</button>
+  </div>
+
+  <div id="hint" class="hint" hidden>
+    <div>X, Y, Z ve T örnek ilaç olarak eklendi. Üzerine dokunup adını, saatini ve süresini değiştirebilirsin.</div>
+    <button id="hintOk" class="small" type="button">Anladım</button>
+  </div>
+
+  <div class="daynav">
+    <button id="prevDay" type="button" aria-label="Önceki gün">‹</button>
+    <div class="mid">
+      <div class="title" id="dayTitle"></div>
+      <div class="muted" id="daySub"></div>
+    </div>
+    <button id="nextDay" type="button" aria-label="Sonraki gün">›</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="noGL" hidden>3 boyutlu kutu bu cihazda açılamadı. İlaçlarını aşağıdaki listeden yine takip edebilirsin.</div>
+  </div>
+
+  <div class="row" style="margin-top:10px">
+    <button id="todayBtn" class="small" type="button" hidden>Bugüne dön</button>
+    <button id="addMed" class="primary" type="button" style="margin-left:auto">+ Yeni ilaç</button>
+  </div>
+
+  <section class="list" id="doseList"></section>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <div class="big" id="waterVal">0</div>
+        <div class="muted">bardak su içildi</div>
+      </div>
+      <div style="display:flex; gap:10px">
+        <button id="waterMinus" type="button" aria-label="Yarım bardak azalt">−½</button>
+        <button id="waterAdd" class="primary" type="button">Su ekle</button>
+      </div>
+    </div>
+    <div class="glasses" id="glasses"></div>
+  </section>
+
+  <p class="small-note" id="notifNote"></p>
+  <p class="foot">Bu uygulama doktor tavsiyesi yerine geçmez. İlaç adlarını, saatlerini ve süresini doktorunun söylediği gibi sen girersin. "İçtim" düğmesi senin beyanına dayanır. Hatırlatmalar sayfa açıkken çalışır; uygulama kapalıyken zamanında gelmeyebilir, önemli ilaçlar için telefonuna ayrıca alarm kur.</p>
+</div>
+
+<div class="wrap" id="viewHist" hidden>
+  <header><h1>Geçmiş</h1></header>
+  <div class="daynav">
+    <button id="mPrev" type="button" aria-label="Önceki ay">‹</button>
+    <div class="mid"><div class="title" id="mTitle"></div></div>
+    <button id="mNext" type="button" aria-label="Sonraki ay">›</button>
+  </div>
+  <div class="cal" id="cal"></div>
+  <div class="legend">
+    <span><b style="background:#7fcdb0"></b>Hepsi içildi</span>
+    <span><b style="background:#f2cf6e"></b>Bir kısmı içildi</span>
+    <span><b style="background:#ef9f8f"></b>Kaçırıldı</span>
+    <span><b style="background:#9cc3ea"></b>Gün sürüyor</span>
+  </div>
+  <section class="card" id="histDay"></section>
+  <h2 style="margin-top:22px">Tamamlanan tedaviler</h2>
+  <section id="finished"></section>
+</div>
+
+<nav class="tabs">
+  <button id="tabBox" class="on" type="button">Kutu</button>
+  <button id="tabHist" type="button">Geçmiş</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" id="sheetBody"></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+"use strict";
+
+/* ---------- yardımcılar ---------- */
+const $ = (id) => document.getElementById(id);
+const DAYS_SHORT = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+const DAYS_LONG = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
+const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const PANEL_CSS = ["#f6cfc2","#c6e8d9","#d8d0f5","#c4def6","#f8ebc0","#f6cddd","#dcead0"];
+const PILL = ["#f2a58f","#7fcdb0","#a99be8","#7fb8ee","#f2cf6e","#ef9fc0"];
+const STORE_KEY = "ilac-kutusu-v1";
+const LABEL = { taken:"İçildi", due:"Şimdi sırası", soon:"Birazdan", missed:"Kaçırıldı", planned:"Bekliyor" };
+
+const pad = (n) => String(n).padStart(2, "0");
+const dkey = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parseKey = (k) => { const p = k.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+const minutes = (t) => { const p = t.split(":").map(Number); return p[0] * 60 + p[1]; };
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const fmtN = (n) => String(Math.round(n * 2) / 2).replace(".", ",");
+const nowParts = () => { const d = new Date(); return { key: dkey(d), min: d.getHours() * 60 + d.getMinutes() }; };
+const foodText = (f) => (f === "aç" ? "Aç karnına" : "Tok karnına");
+const longDate = (k) => { const d = parseKey(k); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + DAYS_LONG[(d.getDay() + 6) % 7]; };
+const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
+
+/* ---------- veri ---------- */
+let state = null;
+function load() { try { const s = localStorage.getItem(STORE_KEY); if (s) return JSON.parse(s); } catch (e) {} return null; }
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+function seed() {
+  const t = dkey(new Date());
+  const m = (name, food, times, color) => ({ id: uid(), name, food, times, duration: null, start: t, endedOn: null, color });
+  return {
+    v: 1, hintSeen: false, log: {}, notified: {},
+    meds: [
+      m("X", "aç", ["07:00"], 0),
+      m("Y", "tok", ["08:00", "20:00"], 1),
+      m("Z", "tok", ["08:30", "13:00", "19:00"], 2),
+      m("T", "aç", ["22:00"], 3)
+    ]
+  };
+}
+state = load() || seed();
+if (!state.log) state.log = {};
+if (!state.notified) state.notified = {};
+
+const lastDay = (med) => (med.duration ? dkey(addDays(parseKey(med.start), med.duration - 1)) : null);
+const endOf = (med) => med.endedOn || lastDay(med);
+const activeOn = (med, date) => { const e = endOf(med); return date >= med.start && (!e || date <= e); };
+
+function dosesFor(date) {
+  const out = [];
+  for (const med of state.meds) {
+    if (!activeOn(med, date)) continue;
+    for (const t of med.times) out.push({ med, time: t, key: med.id + "|" + t, min: minutes(t) });
+  }
+  out.sort((a, b) => a.min - b.min || a.med.name.localeCompare(b.med.name, "tr"));
+  return out;
+}
+
+function statusOf(dose, date) {
+  const L = state.log[date];
+  if (L && L.taken && L.taken[dose.key]) return "taken";
+  const n = nowParts();
+  if (date < n.key) return "missed";
+  if (date > n.key) return "planned";
+  if (n.min > dose.min + 60) return "missed";
+  if (n.min >= dose.min - 10) return n.min >= dose.min ? "due" : "soon";
+  return "planned";
+}
+
+function takenAt(date, key) {
+  const L = state.log[date];
+  if (!L || !L.taken || !L.taken[key]) return "";
+  const d = new Date(L.taken[key]);
+  return pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+
+function ensureLog(date) {
+  if (!state.log[date]) state.log[date] = { taken: {}, water: 0 };
+  if (!state.log[date].taken) state.log[date].taken = {};
+  return state.log[date];
+}
+
+function autoEnd() {
+  const t = nowParts().key;
+  let changed = false;
+  for (const m of state.meds) {
+    if (m.endedOn) continue;
+    const l = lastDay(m);
+    if (l && l < t) { m.endedOn = l; changed = true; toast(m.name + " tedavisi bitti, geçmişe eklendi."); }
+  }
+  if (changed) save();
+}
+
+/* ---------- genel arayüz ---------- */
+let selDate = dkey(new Date());
+let histMonth = (function () { const d = new Date(); d.setDate(1); return d; })();
+let histSel = dkey(new Date());
+let sheetClose = null;
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._h);
+  toast._h = setTimeout(() => { t.hidden = true; }, 4200);
+}
+function openSheet(html) {
+  $("sheetBody").innerHTML = html;
+  $("sheet").hidden = false;
+  document.body.classList.add("noscroll");
+}
+function closeSheet() {
+  $("sheet").hidden = true;
+  document.body.classList.remove("noscroll");
+  $("sheetBody").innerHTML = "";
+}
+$("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
+
+function dayTitle(key) {
+  const t = dkey(new Date());
+  if (key === t) return "Bugün";
+  if (key === dkey(addDays(new Date(), -1))) return "Dün";
+  if (key === dkey(addDays(new Date(), 1))) return "Yarın";
+  return DAYS_LONG[(parseKey(key).getDay() + 6) % 7];
+}
+
+function refresh() {
+  $("dayTitle").textContent = dayTitle(selDate);
+  $("daySub").textContent = longDate(selDate);
+  $("todayBtn").hidden = selDate === nowParts().key;
+  $("hint").hidden = !!state.hintSeen;
+  renderDoseList();
+  renderWater();
+  refreshScene();
+  if (!$("viewHist").hidden) renderHist();
+}
+
+function renderDoseList() {
+  const list = $("doseList");
+  const doses = dosesFor(selDate);
+  const today = nowParts().key;
+  if (!doses.length) {
+    list.innerHTML = '<div class="empty">' + (state.meds.some((m) => !m.endedOn) ? "Bu gün için ilaç yok." : "Henüz ilaç yok. “+ Yeni ilaç” ile ekleyebilirsin.") + "</div>";
+    return;
+  }
+  list.innerHTML = doses.map((d) => {
+    const st = statusOf(d, selDate);
+    let chip = LABEL[st];
+    if (st === "taken") chip = "İçildi " + takenAt(selDate, d.key);
+    let act = "";
+    if (selDate <= today) {
+      act = st === "taken"
+        ? '<button class="small" type="button" data-act="undo">Geri al</button>'
+        : '<button class="primary small" type="button" data-act="take">' + (st === "missed" ? "Geç de olsa içtim" : "İçtim") + "</button>";
+    }
+    return '<article class="dose ' + st + '" data-key="' + esc(d.key) + '">' +
+      '<div class="time">' + d.time + "</div>" +
+      '<div><div class="name">' + esc(d.med.name) + '</div><div class="meta">' + foodText(d.med.food) + "</div></div>" +
+      '<div class="side"><span class="chip ' + st + '">' + chip + "</span>" + act + "</div></article>";
+  }).join("");
+}
+$("doseList").addEventListener("click", (e) => {
+  const card = e.target.closest(".dose");
+  if (!card) return;
+  const key = card.getAttribute("data-key");
+  const btn = e.target.closest("button");
+  if (btn) {
+    const dose = dosesFor(selDate).find((d) => d.key === key);
+    if (!dose) return;
+    if (btn.getAttribute("data-act") === "take") takeDose(selDate, dose);
+    else if (btn.getAttribute("data-act") === "undo") undoDose(selDate, dose);
+    return;
+  }
+  openDoseSheet(selDate, key);
+});
+
+function renderWater() {
+  const L = state.log[selDate];
+  const w = L && L.water ? L.water : 0;
+  $("waterVal").textContent = fmtN(w);
+  const n = Math.max(8, Math.ceil(w));
+  let h = "";
+  for (let i = 0; i < n; i++) h += '<span class="glass" style="--f:' + Math.max(0, Math.min(1, w - i)) + '"></span>';
+  $("glasses").innerHTML = h;
+  $("waterMinus").disabled = w <= 0;
+}
+
+function takeDose(date, dose) {
+  ensureLog(date).taken[dose.key] = new Date().toISOString();
+  save(); refresh();
+  openWaterSheet(date, dose.med.name);
+}
+function undoDose(date, dose) {
+  const L = ensureLog(date);
+  delete L.taken[dose.key];
+  save(); refresh();
+}
+function addWater(date, n) {
+  const L = ensureLog(date);
+  L.water = Math.max(0, Math.round((L.water + n) * 2) / 2);
+  save(); refresh();
+}
+
+$("waterAdd").addEventListener("click", () => openWaterSheet(selDate, null));
+$("waterMinus").addEventListener("click", () => addWater(selDate, -0.5));
+$("addMed").addEventListener("click", () => openMedSheet(null));
+$("hintOk").addEventListener("click", () => { state.hintSeen = true; save(); refresh(); });
+$("prevDay").addEventListener("click", () => { selDate = dkey(addDays(parseKey(selDate), -1)); refresh(); });
+$("nextDay").addEventListener("click", () => { selDate = dkey(addDays(parseKey(selDate), 1)); refresh(); });
+$("todayBtn").addEventListener("click", () => { selDate = nowParts().key; refresh(); });
+
+/* ---------- paneller ---------- */
+function openWaterSheet(date, medName) {
+  openSheet(
+    "<h2>Kaç bardak su içtin?</h2>" +
+    '<div class="muted">' + (medName ? esc(medName) + " ilacıyla birlikte" : longDate(date)) + "</div>" +
+    '<div class="grid2">' +
+      '<button type="button" class="primary" data-w="0.5">Yarım bardak</button>' +
+      '<button type="button" class="primary" data-w="1">1 bardak</button>' +
+      '<button type="button" class="primary" data-w="2">2 bardak</button>' +
+      '<button type="button" id="wOther">Diğer</button>' +
+    "</div>" +
+    '<div id="wOtherBox" hidden style="margin-top:12px"><div class="timerow"><input type="number" id="wOtherVal" min="0.5" max="20" step="0.5" value="3" inputmode="decimal"><button type="button" class="primary" id="wOtherOk">Ekle</button></div></div>' +
+    '<div class="actions"><button type="button" id="wSkip">' + (medName ? "Şimdi değil" : "Kapat") + "</button></div>"
+  );
+  const body = $("sheetBody");
+  body.querySelectorAll("[data-w]").forEach((b) => b.addEventListener("click", () => {
+    const n = parseFloat(b.getAttribute("data-w"));
+    addWater(date, n); closeSheet(); toast(fmtN(n) + " bardak su eklendi");
+  }));
+  $("wOther").addEventListener("click", () => { $("wOtherBox").hidden = false; $("wOtherVal").focus(); });
+  $("wOtherOk").addEventListener("click", () => {
+    const n = parseFloat(String($("wOtherVal").value).replace(",", "."));
+    if (!(n > 0 && n <= 20)) { toast("Geçerli bir miktar yaz."); return; }
+    addWater(date, n); closeSheet(); toast(fmtN(n) + " bardak su eklendi");
+  });
+  $("wSkip").addEventListener("click", closeSheet);
+}
+
+function openDoseSheet(date, key) {
+  const dose = dosesFor(date).find((d) => d.key === key);
+  if (!dose) return;
+  const st = statusOf(dose, date);
+  const today = nowParts().key;
+  const m = dose.med;
+  let info = "Başlangıç: " + longDate(m.start);
+  const e = endOf(m);
+  if (e) info += " · Bitiş: " + longDate(e);
+  else info += " · Süresiz";
+  let main = "";
+  if (date <= today) {
+    main = st === "taken"
+      ? '<button type="button" id="dUndo">Geri al</button>'
+      : '<button type="button" class="primary" id="dTake">' + (st === "missed" ? "Geç de olsa içtim" : "İçtim") + "</button>";
+  }
+  openSheet(
+    "<h2>" + esc(m.name) + "</h2>" +
+    '<div style="font-size:1.3rem;font-weight:800">' + dose.time + " · " + foodText(m.food) + "</div>" +
+    '<div style="margin-top:8px"><span class="chip ' + st + '">' + (st === "taken" ? "İçildi " + takenAt(date, key) : LABEL[st]) + "</span></div>" +
+    '<div class="muted" style="margin-top:10px">' + longDate(date) + "<br>Günde " + m.times.length + " kez · " + info + "</div>" +
+    '<div class="actions">' + main + '<button type="button" id="dEdit">Düzenle</button><button type="button" class="ghost" id="dClose">Kapat</button></div>'
+  );
+  if ($("dTake")) $("dTake").addEventListener("click", () => { closeSheet(); takeDose(date, dose); });
+  if ($("dUndo")) $("dUndo").addEventListener("click", () => { closeSheet(); undoDose(date, dose); });
+  $("dEdit").addEventListener("click", () => openMedSheet(m.id));
+  $("dClose").addEventListener("click", closeSheet);
+}
+
+function openMedSheet(medId) {
+  const med = medId ? state.meds.find((m) => m.id === medId) : null;
+  const draft = med
+    ? { name: med.name, food: med.food, times: med.times.slice(), duration: med.duration, color: med.color }
+    : { name: "", food: "tok", times: ["08:00"], duration: null, color: state.meds.length % PILL.length };
+  let confirmDel = false, confirmEnd = false;
+
+  function sync() {
+    if (!$("fName")) return;
+    draft.name = $("fName").value;
+    draft.times = Array.prototype.map.call(document.querySelectorAll("#sheetBody [data-ti]"), (i) => i.value);
+    if ($("fOpen").checked) draft.duration = null;
+    else draft.duration = parseInt($("fDur").value, 10) || 5;
+  }
+  function showErr(t) { $("fErr").textContent = t; }
+
+  function render() {
+    const times = draft.times.map((t, i) =>
+      '<label class="timerow"><span>' + (i + 1) + '. doz saati</span><input type="time" data-ti="' + i + '" value="' + esc(t) + '"></label>').join("");
+    const sw = PILL.map((c, i) => '<button type="button" class="sw' + (i === draft.color ? " on" : "") + '" data-c="' + i + '" style="background:' + c + '" aria-label="Renk ' + (i + 1) + '"></button>').join("");
+    const isOpen = draft.duration === null;
+    openSheet(
+      "<h2>" + (med ? "İlacı düzenle" : "Yeni ilaç") + "</h2>" +
+      '<div class="lbl">İlaç adı</div><input type="text" id="fName" maxlength="40" value="' + esc(draft.name) + '" placeholder="Örneğin Parol">' +
+      '<div class="lbl">Nasıl içilecek?</div><div class="seg"><button type="button" data-f="aç" class="' + (draft.food === "aç" ? "on" : "") + '">Aç karnına</button><button type="button" data-f="tok" class="' + (draft.food === "tok" ? "on" : "") + '">Tok karnına</button></div>' +
+      '<div class="lbl">Günde kaç kez?</div><div class="stepper"><button type="button" id="cMinus" aria-label="Azalt">−</button><span>' + draft.times.length + '</span><button type="button" id="cPlus" aria-label="Artır">+</button></div>' +
+      '<div class="lbl">Saatler</div>' + times +
+      '<div class="lbl">Kaç gün kullanılacak?</div>' +
+      '<label class="timerow"><span>Süresiz</span><input type="checkbox" id="fOpen" style="width:28px;height:28px"' + (isOpen ? " checked" : "") + "></label>" +
+      '<div class="timerow"><span>Gün sayısı</span><input type="number" id="fDur" min="1" max="365" inputmode="numeric" value="' + (draft.duration || 5) + '"' + (isOpen ? " disabled" : "") + "></div>" +
+      '<div class="lbl">Renk</div><div class="swatches">' + sw + "</div>" +
+      '<div class="err" id="fErr"></div>' +
+      '<div class="actions"><button type="button" class="primary" id="fSave">Kaydet</button><button type="button" id="fCancel">İptal</button></div>' +
+      (med ? '<div class="actions"><button type="button" class="danger" id="fEnd">' + (confirmEnd ? "Evet, tedaviyi bitir" : "Tedaviyi bitir") + '</button><button type="button" class="ghost" id="fDel">' + (confirmDel ? "Emin misin? Evet, sil" : "İlacı sil") + "</button></div>" : "")
+    );
+    $("sheetBody").querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { sync(); draft.food = b.getAttribute("data-f"); render(); }));
+    $("sheetBody").querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => { sync(); draft.color = parseInt(b.getAttribute("data-c"), 10); render(); }));
+    $("cMinus").addEventListener("click", () => { sync(); if (draft.times.length > 1) { draft.times.pop(); render(); } });
+    $("cPlus").addEventListener("click", () => {
+      sync();
+      if (draft.times.length < 6) {
+        const last = draft.times[draft.times.length - 1] || "08:00";
+        const m = (minutes(/^\d\d:\d\d$/.test(last) ? last : "08:00") + 360) % 1440;
+        draft.times.push(pad(Math.floor(m / 60)) + ":" + pad(m % 60));
+        render();
+      }
+    });
+    $("fOpen").addEventListener("change", () => { $("fDur").disabled = $("fOpen").checked; });
+    $("fCancel").addEventListener("click", closeSheet);
+    $("fSave").addEventListener("click", () => {
+      sync();
+      const name = draft.name.trim();
+      if (!name) { showErr("İlaç adını yaz."); return; }
+      for (const t of draft.times) if (!/^\d\d:\d\d$/.test(t)) { showErr("Tüm saatleri doldur."); return; }
+      if (new Set(draft.times).size !== draft.times.length) { showErr("Aynı saati iki kez yazmışsın."); return; }
+      let dur = null;
+      if (!$("fOpen").checked) {
+        dur = parseInt($("fDur").value, 10);
+        if (!(dur >= 1 && dur <= 365)) { showErr("Gün sayısı 1 ile 365 arasında olmalı."); return; }
+      }
+      const times = draft.times.slice().sort();
+      if (med) Object.assign(med, { name, food: draft.food, times, duration: dur, color: draft.color });
+      else state.meds.push({ id: uid(), name, food: draft.food, times, duration: dur, start: nowParts().key, endedOn: null, color: draft.color });
+      save(); closeSheet(); refresh();
+      toast(med ? "Kaydedildi" : name + " eklendi");
+    });
+    if (med) {
+      $("fEnd").addEventListener("click", () => {
+        if (!confirmEnd) { confirmEnd = true; confirmDel = false; sync(); render(); return; }
+        const end = nowParts().key;
+        med.endedOn = end < med.start ? med.start : end;
+        const days = daysBetween(med.start, med.endedOn) + 1;
+        save(); closeSheet(); refresh();
+        toast(med.name + " geçmişe eklendi: " + days + " gün");
+      });
+      $("fDel").addEventListener("click", () => {
+        if (!confirmDel) { confirmDel = true; confirmEnd = false; sync(); render(); return; }
+        state.meds = state.meds.filter((m) => m.id !== med.id);
+        save(); closeSheet(); refresh();
+      });
+    }
+  }
+  render();
+}
+
+/* ---------- geçmiş ---------- */
+function dayStatus(key) {
+  const n = nowParts();
+  if (key > n.key) return "none";
+  const ds = dosesFor(key);
+  if (!ds.length) return "none";
+  let taken = 0, missed = 0;
+  for (const d of ds) { const s = statusOf(d, key); if (s === "taken") taken++; else if (s === "missed") missed++; }
+  if (taken === ds.length) return "all";
+  if (key === n.key && missed === 0) return "ongoing";
+  if (taken === 0) return "miss";
+  return "part";
+}
+
+function renderHist() {
+  const y = histMonth.getFullYear(), mo = histMonth.getMonth();
+  $("mTitle").textContent = MONTHS[mo] + " " + y;
+  const lead = (new Date(y, mo, 1).getDay() + 6) % 7;
+  const total = new Date(y, mo + 1, 0).getDate();
+  const today = nowParts().key;
+  let h = DAYS_SHORT.map((d) => '<div class="h">' + d + "</div>").join("");
+  for (let i = 0; i < lead; i++) h += "<span></span>";
+  for (let d = 1; d <= total; d++) {
+    const key = dkey(new Date(y, mo, d));
+    h += '<button type="button" class="cd ' + dayStatus(key) + (key === today ? " today" : "") + (key === histSel ? " sel" : "") + '" data-k="' + key + '"><span>' + d + "</span><i></i></button>";
+  }
+  $("cal").innerHTML = h;
+
+  // seçili günün ayrıntısı
+  const ds = dosesFor(histSel);
+  const L = state.log[histSel];
+  let dh = "<h2>" + longDate(histSel) + "</h2>";
+  if (!ds.length) dh += '<div class="muted">Bu gün için ilaç kaydı yok.</div>';
+  else dh += ds.map((d) => {
+    const st = statusOf(d, histSel);
+    const txt = st === "taken" ? "içildi " + takenAt(histSel, d.key) : LABEL[st].toLowerCase();
+    return '<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>' + d.time + "</b> · " + esc(d.med.name) + '</div><span class="chip ' + st + '">' + txt + "</span></div>";
+  }).join("");
+  dh += '<div style="margin-top:12px"><b>Su:</b> ' + fmtN(L && L.water ? L.water : 0) + " bardak</div>";
+  $("histDay").innerHTML = dh;
+
+  // tamamlanan tedaviler
+  const fin = state.meds.filter((m) => m.endedOn).sort((a, b) => (a.endedOn < b.endedOn ? 1 : -1));
+  if (!fin.length) $("finished").innerHTML = '<div class="empty">Henüz biten tedavi yok. Bir ilacı düzenlerken “Tedaviyi bitir”e basınca burada görünür.</div>';
+  else $("finished").innerHTML = fin.map((m) => {
+    const days = daysBetween(m.start, m.endedOn) + 1;
+    let taken = 0;
+    for (const k of Object.keys(state.log)) {
+      if (k < m.start || k > m.endedOn) continue;
+      const t = state.log[k].taken || {};
+      for (const dk of Object.keys(t)) if (dk.indexOf(m.id + "|") === 0) taken++;
+    }
+    const planned = days * m.times.length;
+    return '<div class="fin"><div class="n">' + esc(m.name) + " · " + days + " gün</div>" +
+      '<div class="muted">' + longDate(m.start) + " – " + longDate(m.endedOn) + "</div>" +
+      '<div class="muted">Günde ' + m.times.length + " kez, " + foodText(m.food).toLowerCase() + " · " + taken + " / " + planned + " doz içildi</div></div>";
+  }).join("");
+}
+$("cal").addEventListener("click", (e) => {
+  const b = e.target.closest(".cd");
+  if (!b) return;
+  histSel = b.getAttribute("data-k"); renderHist();
+});
+$("mPrev").addEventListener("click", () => { histMonth = new Date(histMonth.getFullYear(), histMonth.getMonth() - 1, 1); renderHist(); });
+$("mNext").addEventListener("click", () => { histMonth = new Date(histMonth.getFullYear(), histMonth.getMonth() + 1, 1); renderHist(); });
+
+function showTab(which) {
+  const box = which === "box";
+  $("viewBox").hidden = !box;
+  $("viewHist").hidden = box;
+  $("tabBox").classList.toggle("on", box);
+  $("tabHist").classList.toggle("on", !box);
+  window.scrollTo(0, 0);
+  if (box) { onResize(); refresh(); } else renderHist();
+}
+$("tabBox").addEventListener("click", () => showTab("box"));
+$("tabHist").addEventListener("click", () => showTab("hist"));
+
+/* ---------- hatırlatmalar ---------- */
+const bannerMsgs = [];
+function pushBanner(msg) {
+  bannerMsgs.push(msg);
+  $("bannerText").innerHTML = bannerMsgs.map(esc).join("<br>");
+  $("banner").hidden = false;
+}
+$("bannerOk").addEventListener("click", () => { bannerMsgs.length = 0; $("banner").hidden = true; });
+
+function notify(title, body) {
+  try {
+    if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body });
+  } catch (e) {}
+}
+
+function checkReminders() {
+  const n = nowParts();
+  let changed = false;
+  for (const d of dosesFor(n.key)) {
+    if (statusOf(d, n.key) === "taken") continue;
+    const kPre = n.key + "|" + d.key + "|pre", kDue = n.key + "|" + d.key + "|due";
+    if (n.min >= d.min - 10 && n.min < d.min && !state.notified[kPre]) {
+      state.notified[kPre] = 1; changed = true;
+      const msg = d.med.name + " ilacını içmene " + (d.min - n.min) + " dakika kaldı. Suyunu hazır et.";
+      pushBanner(msg); notify("İlaç Kutusu", msg);
+    }
+    if (n.min >= d.min && n.min <= d.min + 60 && !state.notified[kDue]) {
+      state.notified[kDue] = 1; changed = true;
+      const msg = d.med.name + " ilacının vakti geldi (" + foodText(d.med.food).toLowerCase() + ").";
+      pushBanner(msg); notify("İlaç Kutusu", msg);
+    }
+  }
+  if (changed) {
+    for (const k of Object.keys(state.notified)) if (k.slice(0, 10) < dkey(addDays(new Date(), -3))) delete state.notified[k];
+    save();
+  }
+}
+
+function notifUi() {
+  const b = $("btnNotif"), note = $("notifNote");
+  if (!("Notification" in window)) {
+    b.hidden = true;
+    note.textContent = "Bu tarayıcıda bildirim yok. Hatırlatmalar sayfanın üstünde görünür; telefonuna ayrıca alarm kurmanı öneririm.";
+    return;
+  }
+  const p = Notification.permission;
+  if (p === "granted") { b.textContent = "Bildirimler açık ✓"; b.disabled = true; note.textContent = ""; }
+  else if (p === "denied") { b.hidden = true; note.textContent = "Bildirim izni kapalı. Hatırlatmalar sayfanın üstünde görünür."; }
+  else { b.textContent = "Hatırlatmaları aç"; b.hidden = false; b.disabled = false; note.textContent = ""; }
+}
+$("btnNotif").addEventListener("click", () => {
+  try {
+    const r = Notification.requestPermission();
+    if (r && r.then) r.then(notifUi); else notifUi();
+  } catch (e) { notifUi(); }
+});
+
+/* ---------- 3 boyutlu kutu ---------- */
+let sceneReady = false, scene, camera, renderer;
+const drawers = [];
+let pulsers = [], clickables = [];
+const FOV = 38;
+const cam = { x: 0, tz: 1.5, dist: 9 };
+const raycaster = typeof THREE !== "undefined" ? new THREE.Raycaster() : null;
+
+function rr(x, px, py, w, h, r) {
+  x.beginPath();
+  x.moveTo(px + r, py);
+  x.arcTo(px + w, py, px + w, py + h, r);
+  x.arcTo(px + w, py + h, px, py + h, r);
+  x.arcTo(px, py + h, px, py, r);
+  x.arcTo(px, py, px + w, py, r);
+  x.closePath();
+}
+
+function disposeObj(o) {
+  o.traverse((n) => {
+    if (n.geometry) n.geometry.dispose();
+    if (n.material) {
+      const ms = Array.isArray(n.material) ? n.material : [n.material];
+      ms.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+    }
+  });
+}
+
+function initScene() {
+  if (typeof THREE === "undefined") throw new Error("three yok");
+  renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe7f2, 0.95));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.45);
+  dl.position.set(-3, 8, 6);
+  scene.add(dl);
+
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(7.5, 1.1, 2.4), new THREE.MeshLambertMaterial({ color: 0xd7e2f2 }));
+  scene.add(shell);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.12, 2.8), new THREE.MeshLambertMaterial({ color: 0xc3d1e6 }));
+  base.position.y = -0.61;
+  scene.add(base);
+
+  for (let i = 0; i < 7; i++) {
+    const group = new THREE.Group();
+    group.position.set((i - 3) * 1.04, 0, 1.2);
+    scene.add(group);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.9, 0.1), new THREE.MeshLambertMaterial({ color: parseInt(PANEL_CSS[i].slice(1), 16) }));
+    panel.position.z = 0.05;
+    panel.userData = { day: i };
+    group.add(panel);
+    const cv = document.createElement("canvas");
+    cv.width = 336; cv.height = 280;
+    const tex = new THREE.CanvasTexture(cv);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.73), new THREE.MeshBasicMaterial({ map: tex }));
+    face.position.set(0, -0.06, 0.106);
+    face.userData = { day: i };
+    group.add(face);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.07), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    handle.position.set(0, 0.375, 0.12);
+    handle.userData = { day: i };
+    group.add(handle);
+    drawers.push({ index: i, group, panel, face, handle, canvas: cv, tex, tray: null, depth: 1.5 });
+  }
+  sceneReady = true;
+  onResize();
+  $("c").addEventListener("click", onCanvasClick);
+  requestAnimationFrame(animate);
+}
+
+function drawFace(d, i, date) {
+  const c = d.canvas, x = c.getContext("2d"), W = c.width, H = c.height;
+  const doses = dosesFor(date);
+  x.clearRect(0, 0, W, H);
+  x.fillStyle = PANEL_CSS[i];
+  rr(x, 0, 0, W, H, 30); x.fill();
+  if (date === nowParts().key) { x.lineWidth = 12; x.strokeStyle = "#4a7fb8"; rr(x, 6, 6, W - 12, H - 12, 26); x.stroke(); }
+  x.fillStyle = "#2f3a4a"; x.textAlign = "center";
+  x.font = '800 92px Nunito, system-ui, sans-serif';
+  x.fillText(DAYS_SHORT[i], W / 2, 108);
+  x.font = '700 50px Nunito, system-ui, sans-serif';
+  x.fillStyle = "#566478";
+  x.fillText(String(parseKey(date).getDate()), W / 2, 168);
+  const n = Math.min(doses.length, 8), sp = 34, sx = W / 2 - ((n - 1) * sp) / 2;
+  for (let k = 0; k < n; k++) {
+    const st = statusOf(doses[k], date);
+    x.beginPath(); x.arc(sx + k * sp, 226, 11, 0, Math.PI * 2);
+    if (st === "taken") { x.fillStyle = "#3f8f76"; x.fill(); }
+    else if (st === "due" || st === "soon") { x.fillStyle = "#4a7fb8"; x.fill(); }
+    else if (st === "missed") { x.fillStyle = "#c97d6a"; x.fill(); }
+    else { x.lineWidth = 4; x.strokeStyle = "#7d8da1"; x.stroke(); }
+  }
+  d.tex.needsUpdate = true;
+}
+
+function makePill(colorHex, st) {
+  const g = new THREE.Group();
+  const col = st === "missed" ? "#dcc7c1" : colorHex;
+  const mA = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, emissive: 0x000000 });
+  const mW = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, emissive: 0x000000 });
+  const r = 0.085, L = 0.13;
+  const cA = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 20), mA); cA.rotation.z = Math.PI / 2; cA.position.x = -L / 2;
+  const cW = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 20), mW); cW.rotation.z = Math.PI / 2; cW.position.x = L / 2;
+  const sA = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mA); sA.position.x = -L;
+  const sW = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mW); sW.position.x = L;
+  g.add(cA, cW, sA, sW);
+  if (st === "taken") { mA.transparent = mW.transparent = true; mA.opacity = mW.opacity = 0.45; g.scale.setScalar(0.85); }
+  return { g, mats: [mA, mW] };
+}
+
+function makeLabel(ds, st, date) {
+  const c = document.createElement("canvas");
+  c.width = 400; c.height = 150;
+  const x = c.getContext("2d");
+  const bg = st === "due" || st === "soon" ? "#fff3c4" : st === "taken" ? "#dff3ea" : st === "missed" ? "#fbe3da" : "#ffffff";
+  x.fillStyle = bg; rr(x, 4, 4, 392, 142, 34); x.fill();
+  x.lineWidth = 6; x.strokeStyle = "rgba(47,58,74,.18)"; rr(x, 4, 4, 392, 142, 34); x.stroke();
+  x.textAlign = "center"; x.fillStyle = "#2f3a4a";
+  let fs = 84;
+  const fam = "Nunito, system-ui, sans-serif";
+  x.font = "800 " + fs + "px " + fam;
+  while (x.measureText(ds.med.name).width > 350 && fs > 30) { fs -= 4; x.font = "800 " + fs + "px " + fam; }
+  x.fillText(ds.med.name, 200, 78);
+  x.font = "700 38px " + fam; x.fillStyle = "#566478";
+  const sub = st === "taken" ? "✓ " + ds.time + " içildi" : ds.time + " · " + (ds.med.food === "aç" ? "aç" : "tok");
+  x.fillText(sub, 200, 124);
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(1.5, 0.5625, 1);
+  sp.renderOrder = 10;
+  return sp;
+}
+
+function buildTray(d, i, date, selected) {
+  if (d.tray) { d.group.remove(d.tray); disposeObj(d.tray); d.tray = null; }
+  const doses = dosesFor(date);
+  const n = Math.max(1, doses.length);
+  const depth = Math.max(1.5, n * 0.7);
+  const cd = depth / n;
+  d.depth = depth;
+  const tray = new THREE.Group();
+  d.tray = tray; d.group.add(tray);
+  const wallM = new THREE.MeshLambertMaterial({ color: 0xfbf7f2 });
+  const box = (w, h, dp, x, y, z, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dp), mat || wallM);
+    m.position.set(x, y, z); tray.add(m); return m;
+  };
+  box(0.88, 0.05, depth, 0, -0.3, -depth / 2, new THREE.MeshLambertMaterial({ color: 0xfffbf6 }));
+  box(0.04, 0.3, depth, -0.42, -0.15, -depth / 2);
+  box(0.04, 0.3, depth, 0.42, -0.15, -depth / 2);
+  box(0.88, 0.3, 0.04, 0, -0.15, -depth);
+  for (let k = 1; k < n; k++) box(0.84, 0.2, 0.03, 0, -0.2, -k * cd);
+
+  doses.forEach((ds, k) => {
+    const zc = -(k + 0.5) * cd;
+    const st = statusOf(ds, date);
+    const col = PILL[ds.med.color % PILL.length];
+    const floorCol = new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.72);
+    const cell = box(0.78, 0.02, cd - 0.07, 0, -0.265, zc, new THREE.MeshLambertMaterial({ color: floorCol }));
+    cell.userData = { doseKey: ds.key, date };
+    clickables.push(cell);
+    const pill = makePill(col, st);
+    pill.g.position.set(0, -0.17, zc);
+    pill.g.rotation.y = k % 2 ? 0.25 : -0.25;
+    tray.add(pill.g);
+    pill.g.traverse((o) => { if (o.isMesh) { o.userData = { doseKey: ds.key, date }; clickables.push(o); } });
+    let sprite = null;
+    if (selected) { sprite = makeLabel(ds, st, date); sprite.position.set(0, 0.62, zc); tray.add(sprite); }
+    if (st === "due" || st === "soon") pulsers.push({ mats: pill.mats, g: pill.g, base: pill.g.scale.x, sprite, color: new THREE.Color(col) });
+  });
+}
+
+function refreshScene() {
+  if (!sceneReady) return;
+  const mon = mondayOf(parseKey(selDate));
+  const selIdx = (parseKey(selDate).getDay() + 6) % 7;
+  pulsers = []; clickables = [];
+  drawers.forEach((d, i) => {
+    const date = dkey(addDays(mon, i));
+    drawFace(d, i, date);
+    buildTray(d, i, date, i === selIdx);
+    clickables.push(d.panel, d.face, d.handle);
+  });
+}
+
+function onResize() {
+  if (!sceneReady) return;
+  const st = $("stage");
+  const w = st.clientWidth, h = st.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", onResize);
+
+function camTarget() {
+  const aspect = camera.aspect || 1;
+  const visibleW = aspect < 1.1 ? 4.8 : 7.8;
+  const tanH = Math.tan((FOV * Math.PI) / 360);
+  const maxDepth = Math.max.apply(null, drawers.map((d) => d.depth));
+  let dist = visibleW / (2 * tanH * aspect);
+  dist = Math.max(dist, ((maxDepth + 2.8) / (2 * tanH)) * 0.95, 6);
+  const maxX = Math.max(0, 3.75 - visibleW / 2);
+  const selIdx = (parseKey(selDate).getDay() + 6) % 7;
+  const x = Math.min(maxX, Math.max(-maxX, (selIdx - 3) * 1.04));
+  return { x, tz: 0.9 + maxDepth * 0.45, dist };
+}
+
+let lastT = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  if ($("viewBox").hidden) { lastT = now; return; }
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  const selIdx = (parseKey(selDate).getDay() + 6) % 7;
+  const k = Math.min(1, dt * 7);
+  for (const d of drawers) {
+    const target = 1.2 + (d.index === selIdx ? d.depth + 0.15 : 0);
+    d.group.position.z += (target - d.group.position.z) * k;
+  }
+  const tg = camTarget();
+  cam.x += (tg.x - cam.x) * k; cam.tz += (tg.tz - cam.tz) * k; cam.dist += (tg.dist - cam.dist) * k;
+  camera.position.set(cam.x, cam.dist * 0.72, cam.tz + cam.dist * 0.69);
+  camera.lookAt(cam.x, 0, cam.tz);
+
+  const s = 0.5 + 0.5 * Math.sin((now / 1000) * 5.2);
+  for (const p of pulsers) {
+    p.mats.forEach((m) => m.emissive.copy(p.color).multiplyScalar(0.12 + 0.55 * s));
+    p.g.scale.setScalar(p.base * (1 + 0.14 * s));
+    if (p.sprite) p.sprite.scale.set(1.5 * (1 + 0.06 * s), 0.5625 * (1 + 0.06 * s), 1);
+  }
+  renderer.render(scene, camera);
+}
+
+function onCanvasClick(e) {
+  if (!sceneReady) return;
+  const r = $("c").getBoundingClientRect();
+  const m = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(m, camera);
+  const hits = raycaster.intersectObjects(clickables, false);
+  if (!hits.length) return;
+  const u = hits[0].object.userData;
+  if (u.doseKey) openDoseSheet(u.date, u.doseKey);
+  else if (u.day !== undefined) {
+    const mon = mondayOf(parseKey(selDate));
+    selDate = dkey(addDays(mon, u.day));
+    refresh();
+  }
+}
+
+/* ---------- başlat ---------- */
+autoEnd();
+try { initScene(); } catch (err) { $("c").hidden = true; $("noGL").hidden = false; }
+notifUi();
+refresh();
+checkReminders();
+setInterval(() => { autoEnd(); checkReminders(); refresh(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { autoEnd(); checkReminders(); refresh(); } });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => refreshScene());
+})();
+</script>
+</body>
+</html>
